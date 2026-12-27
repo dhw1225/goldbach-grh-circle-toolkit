@@ -1,0 +1,26 @@
+{
+  "id": "FourDimPolarConvKit",
+  "kind": "lean",
+  "stage": "harmonic",
+  "summary": "Pure-Mathlib 4D discrete torus harmonic analysis and polar-log convolution toolkit: exact DFT, Plancherel identity, cyclic convolution diagonalization on (ZMod m0)^4, angular-wrapping-invariant exponential cell volume ratios, J=2 high-frequency jitter decay (<= 1/2 exact on angular axis), Dirichlet kernel bound, and 2nd-moment Cauchy mid-frequency multiplier bound.",
+  "path": "lean/GoldbachCircleToolkit/FourDimPolarConvKit.lean",
+  "import": "GoldbachCircleToolkit.FourDimPolarConvKit",
+  "imports": [
+    "Mathlib"
+  ],
+  "symbols": [
+    "GoldbachCircleToolkit.FourDimPolarConv.Torus",
+    "GoldbachCircleToolkit.FourDimPolarConv.dft4",
+    "GoldbachCircleToolkit.FourDimPolarConv.conv4",
+    "GoldbachCircleToolkit.FourDimPolarConv.conv4_dft",
+    "GoldbachCircleToolkit.FourDimPolarConv.parseval4",
+    "GoldbachCircleToolkit.FourDimPolarConv.cellVol_ratio",
+    "GoldbachCircleToolkit.FourDimPolarConv.jitter1D_high_freq",
+    "GoldbachCircleToolkit.FourDimPolarConv.dirichlet_kernel_bound",
+    "GoldbachCircleToolkit.FourDimPolarConv.mid_freq_multiplier_bound"
+  ],
+  "references": [
+    "lean/Examples/FourDimPolarConvKitDemo.lean",
+    "docs/attribution.d/FourDimPolarConvKit.md"
+  ]
+}
