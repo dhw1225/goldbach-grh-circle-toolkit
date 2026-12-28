@@ -19,17 +19,14 @@ noncomputable section
 
 variable {H : Type*} [Fintype H]
 
+/-- Squared ℓ² norm with counting measure on the group. -/
 def vecSq (u : H → ℂ) : ℝ := ∑ i, ‖u i‖^2
 
-lemma vecSq_dot (u : H → ℂ) : star u ⬝ᵥ u = (vecSq u : ℂ) := by
+private lemma vecSq_dot (u : H → ℂ) : star u ⬝ᵥ u = (vecSq u : ℂ) := by
   simp only [dotProduct, Pi.star_apply, Complex.star_def, Complex.conj_mul',
     vecSq, Complex.ofReal_sum, Complex.ofReal_pow]
 
-lemma vecSq_dot_re (u : H → ℂ) : (star u ⬝ᵥ u).re = vecSq u := by rw [vecSq_dot]; rfl
-
-lemma mul_symm {A : Matrix H H ℂ} (h : A.IsHermitian) (u v : H → ℂ) :
-    star (A *ᵥ u) ⬝ᵥ v = star u ⬝ᵥ (A *ᵥ v) := by
-  rw [star_mulVec,h.eq,dotProduct_mulVec]
+private lemma vecSq_dot_re (u : H → ℂ) : (star u ⬝ᵥ u).re = vecSq u := by rw [vecSq_dot]; rfl
 
 variable [DecidableEq H]
 
@@ -66,13 +63,14 @@ variable [AddCommGroup H]
 def charVec (ψ : AddChar H ℂ) : H → ℂ := fun i => ψ i
 
 omit [DecidableEq H] in
-lemma char_pair (ψ : AddChar H ℂ) (u v : H → ℂ) (i j : H) :
+private lemma char_pair (ψ : AddChar H ℂ) (u v : H → ℂ) (i j : H) :
     conj (star (charVec ψ) i * u i) * (star (charVec ψ) j * v j) =
       ψ (i-j) * (star u i * v j) := by
   simp only [Pi.star_apply,charVec,Complex.star_def,map_mul,starRingEnd_self_apply,
     AddChar.map_sub_eq_div,div_eq_mul_inv,AddChar.inv_apply_eq_conj]
   ring
 
+/-- Parseval pairing with counting measure on the group and uniform measure on its characters. -/
 lemma char_parseval (u v : H → ℂ) :
     star u ⬝ᵥ v = 𝔼 ψ : AddChar H ℂ,
       conj (star (charVec ψ) ⬝ᵥ u) * (star (charVec ψ) ⬝ᵥ v) := by
@@ -80,6 +78,7 @@ lemma char_parseval (u v : H → ℂ) :
     ← expect_mul,AddChar.expect_apply_eq_ite,sub_eq_zero,ite_mul,one_mul,zero_mul,
     sum_ite_eq',mem_univ,ite_true]
 
+/-- The average squared Fourier coefficient equals the total squared mass. -/
 lemma char_mass (u : H → ℂ) :
     vecSq u = 𝔼 ψ : AddChar H ℂ, ‖star (charVec ψ) ⬝ᵥ u‖^2 := by
   rw [← vecSq_dot_re,char_parseval,Complex.re_expect]
@@ -97,8 +96,9 @@ theorem char_cfc_pair {A : Matrix H H ℂ} (hA : A.IsHermitian) (g : ℝ → ℝ
   have hh : (cfc g A).IsHermitian := IsSelfAdjoint.cfc
   rw [char_parseval]
   refine expect_congr rfl fun ψ _ => ?_
-  rw [← mul_symm hh,cfc_vector hA g (h ψ),star_smul,smul_dotProduct,smul_eq_mul,
-    Complex.star_def,Complex.conj_ofReal]
+  rw [← hh.star_dotProduct_mulVec_comm v (charVec ψ), ← star_dotProduct,
+    cfc_vector hA g (h ψ), star_smul, smul_dotProduct, smul_eq_mul,
+    Complex.star_def, Complex.conj_ofReal]
   ring
 
 /-- Specialization to the real quadratic form. -/

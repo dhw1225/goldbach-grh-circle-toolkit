@@ -9,9 +9,9 @@
     "Mathlib"
   ],
   "symbols": [
-    "GoldbachCircleToolkit.IntegerIntervalPartition.chunks",
-    "GoldbachCircleToolkit.IntegerIntervalPartition.diameter",
-    "GoldbachCircleToolkit.IntegerIntervalPartition.split"
+    "GoldbachCircleToolkit.IntegerIntervalPartition.Icc_chunks",
+    "GoldbachCircleToolkit.IntegerIntervalPartition.abs_sub_le_card_Icc",
+    "GoldbachCircleToolkit.IntegerIntervalPartition.Icc_split_atTop"
   ],
   "references": [
     "lean/Examples/IntegerIntervalPartitionKitDemo.lean",

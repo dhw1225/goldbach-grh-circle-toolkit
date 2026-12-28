@@ -17,7 +17,7 @@ namespace GoldbachCircleToolkit.IntegerIntervalPartition
 
 /-- Decompose any interval of at least `n` integers into disjoint
 closed intervals with sizes from `n` through `2*n - 1`. -/
-theorem chunks (n : ℕ) (hn : 0 < n) (x y : ℤ) (h : n ≤ (Icc x y).card) :
+theorem Icc_chunks (n : ℕ) (hn : 0 < n) (x y : ℤ) (h : n ≤ (Icc x y).card) :
     ∃ I : Finset (Finset ℤ), I.biUnion id = Icc x y ∧ Set.PairwiseDisjoint (↑I : Set (Finset ℤ)) id ∧
       ∀ K ∈ I, ∃ a b : ℤ, K = Icc a b ∧ n ≤ K.card ∧ K.card < 2*n := by
   generalize he : (Icc x y).card = m at h
@@ -67,7 +67,9 @@ theorem chunks (n : ℕ) (hn : 0 < n) (x y : ℤ) (h : n ≤ (Icc x y).card) :
     · exact ⟨x,z-1,rfl,hj.ge,by omega⟩
     exact hpieces K hk
 
-lemma diameter {K : Finset ℤ} {a b : ℤ} (hk : K = Icc a b)
+/-- A convenient bound for the distance between two integers in a closed interval.
+The sharp bound is `K.card - 1`. -/
+lemma abs_sub_le_card_Icc {K : Finset ℤ} {a b : ℤ} (hk : K = Icc a b)
     {i j : ℤ} (hi : i ∈ K) (hj : j ∈ K) : |(i:ℝ)-j| ≤ K.card := by
   subst K
   obtain ⟨hai,hib⟩ := mem_Icc.mp hi
@@ -79,7 +81,7 @@ lemma diameter {K : Finset ℤ} {a b : ℤ} (hk : K = Icc a b)
 
 /-- Uniformly bounded partition count for intervals of length comparable to
 a real scale. All blocks have positive relative size and small diameter. -/
-theorem split {c C w : ℝ} (hc : 0 < c) (hC : 0 < C) (hw : 0 < w) :
+theorem Icc_split_atTop {c C w : ℝ} (hc : 0 < c) (hC : 0 < C) (hw : 0 < w) :
     ∃ b D : ℝ, 0 < b ∧ 0 < D ∧ ∀ᶠ L : ℝ in atTop, ∀ x y : ℤ,
       c*L ≤ ((Icc x y).card:ℝ) → ((Icc x y).card:ℝ) ≤ C*L →
       ∃ I : Finset (Finset ℤ), I.biUnion id = Icc x y ∧ Set.PairwiseDisjoint (↑I : Set (Finset ℤ)) id ∧
@@ -104,7 +106,7 @@ theorem split {c C w : ℝ} (hc : 0 < c) (hC : 0 < C) (hw : 0 < w) :
   have hd₂ : 2*d ≤ w := by unfold d; linarith [min_le_right c w]
   intro x y hsmall hlarge
   have hs := hn'.trans ((mul_le_mul_of_nonneg_right hd₁ h₀.le).trans hsmall)
-  obtain ⟨I,hI,hpair,hpieces⟩ := chunks n hpos x y (Nat.cast_le.mp hs)
+  obtain ⟨I,hI,hpair,hpieces⟩ := Icc_chunks n hpos x y (Nat.cast_le.mp hs)
   have hbound (K) (hK : K ∈ I) : b*L ≤ (K.card:ℝ) := by
     obtain ⟨_,_,_,hk,_⟩ := hpieces K hK
     exact hn.trans (Nat.cast_le.mpr hk)
@@ -121,7 +123,7 @@ theorem split {c C w : ℝ} (hc : 0 < c) (hC : 0 < C) (hw : 0 < w) :
   obtain ⟨a,b',h,k₁,k₂⟩ := hpieces K hK
   refine ⟨card_pos.mp (hpos.trans_le k₁),hbound K hK,?_⟩
   intro i hi j hj
-  refine (diameter h hi hj).trans ?_
+  refine (abs_sub_le_card_Icc h hi hj).trans ?_
   have hu : (K.card:ℝ) ≤ 2*n := by exact_mod_cast k₂.le
   exact hu.trans ((mul_le_mul_of_nonneg_left hn' (by norm_num : (0:ℝ) ≤ 2)).trans
     (by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right hd₂ h₀.le))

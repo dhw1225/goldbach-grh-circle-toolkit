@@ -6,11 +6,10 @@
   "path": "lean/GoldbachCircleToolkit/WeightedFormStabilityKit.lean",
   "import": "GoldbachCircleToolkit.WeightedFormStabilityKit",
   "imports": [
-    "Mathlib"
+    "GoldbachCircleToolkit.TwistedFiberShiftsKit"
   ],
   "symbols": [
     "GoldbachCircleToolkit.WeightedFormStability.l2_form",
-    "GoldbachCircleToolkit.WeightedFormStability.l2_identity",
     "GoldbachCircleToolkit.WeightedFormStability.l2_difference",
     "GoldbachCircleToolkit.WeightedFormStability.l2_difference_cross"
   ],

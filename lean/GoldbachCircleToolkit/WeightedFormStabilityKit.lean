@@ -4,7 +4,7 @@ Copyright (c) 2026 dhw1225.
 
 Original Lean development by dhw1225 with OpenAI GPT-6 in Codex.
 -/
-import Mathlib
+import GoldbachCircleToolkit.TwistedFiberShiftsKit
 
 /-!
 # Perturbing both arguments of a weighted complex form
@@ -37,15 +37,6 @@ lemma l2_form (hV : 0 ≤ V) (hP : 0 ≤ P) (ha : 0 ≤ a) (hb : 0 ≤ b)
       exact mul_le_mul_of_nonneg_right (hw _) (by positivity)
     _ ≤ _ := by rw [← mul_sum]; exact (mul_le_mul_of_nonneg_left hs hP).trans_eq (by ring)
 
-lemma l2_identity (W f g F G : ι → ℂ) :
-    (∑ i, W i * f i * conj (g i)) - (∑ i, W i * F i * conj (G i)) =
-    (∑ i, W i * f i * conj ((g-G) i)) + (∑ i, W i * (f-F) i * conj (g i)) -
-      (∑ i, W i * (f-F) i * conj ((g-G) i)) := by
-  rw [← sum_sub_distrib,← sum_add_distrib,← sum_sub_distrib]
-  refine sum_congr rfl fun i _ => ?_
-  rw [Pi.sub_apply,Pi.sub_apply,map_sub]
-  ring
-
 /-- Only the original functions and the errors need square-sum bounds. -/
 theorem l2_difference (hV : 0 ≤ V) (hP : 0 ≤ P)
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hd : 0 ≤ d) (he : 0 ≤ e)
@@ -54,13 +45,17 @@ theorem l2_difference (hV : 0 ≤ V) (hP : 0 ≤ P)
     (hf' : ∑ i, ‖f i-F i‖^2 ≤ V*d^2) (hg' : ∑ i, ‖g i-G i‖^2 ≤ V*e^2) :
     ‖(∑ i, W i * f i * conj (g i)) - (∑ i, W i * F i * conj (G i))‖ ≤
       V*P*(a*e+d*b+d*e) := by
-  have hf₀ : ∑ i, ‖(f-F) i‖^2 ≤ V*d^2 := hf'
-  have hg₀ : ∑ i, ‖(g-G) i‖^2 ≤ V*e^2 := hg'
-  rw [l2_identity]
-  refine (norm_sub_le _ _).trans ?_
-  rw [mul_add,mul_add]
-  exact add_le_add ((norm_add_le _ _).trans (add_le_add (l2_form hV hP ha he hw hf hg₀)
-    (l2_form hV hP hd hb hw hf₀ hg))) (l2_form hV hP hd he hw hf₀ hg₀)
+  -- Expand approximant minus original so that both linear terms use the original functions.
+  have hf₀ : ∑ i, ‖(F - f) i‖^2 ≤ V*d^2 := by
+    simpa only [Pi.sub_apply, norm_sub_rev (F _) (f _)] using hf'
+  have hg₀ : ∑ i, ‖(G - g) i‖^2 ≤ V*e^2 := by
+    simpa only [Pi.sub_apply, norm_sub_rev (G _) (g _)] using hg'
+  rw [norm_sub_rev, TwistedFiberShiftsKit.BilinearGridError.sum_sub_eq univ
+    (fun i => W i * F i) G (fun i => W i * f i) g, add_comm (a*e) (d*b), mul_add, mul_add]
+  simp only [← mul_sub]
+  exact (norm_add_le _ _).trans (add_le_add
+    ((norm_add_le _ _).trans (add_le_add (l2_form hV hP hd hb hw hf₀ hg)
+      (l2_form hV hP ha he hw hf hg₀))) (l2_form hV hP hd he hw hf₀ hg₀))
 
 /-- With an estimate on the second approximant one can avoid the product
 of the two error bounds. -/
