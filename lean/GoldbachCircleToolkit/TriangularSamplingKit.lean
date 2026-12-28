@@ -17,7 +17,7 @@ slice uniformly and sample among the nearest `s + 1` points to that end,
 or the whole slice if shorter. Here `s` is the fixed coordinate value.
 
 For any success probabilities `f` on the grid, `success_ge` bounds the gain
-from the second trial below by `mean n f * (1 - mean n f)^2 / 64`.
+from the second trial below by `firstMean n f * (1 - firstMean n f)^2 / 64`.
 The result holds for every `n`, including the one-point grid.
 -/
 
@@ -29,66 +29,64 @@ namespace GoldbachCircleToolkit.TriangularSampling
 noncomputable section
 
 /-- The three coordinates are indexed by `0`, `1`, and `2`. -/
-abbrev Point := Fin 3 → ℕ
+abbrev GridPoint := Fin 3 → ℕ
 
 /-- Nonnegative integer triples whose coordinates sum to `n`. -/
-def triangle (n : ℕ) : Finset Point :=
-  (Fintype.piFinset fun _ : Fin 3 => range (n + 1)).filter fun p =>
-    p 0 + p 1 + p 2 = n
+def triangle (n : ℕ) : Finset GridPoint :=
+  Finset.Nat.antidiagonalTuple 3 n
 
 /-- The slice where coordinate `i` is `s`. -/
-def slice (n : ℕ) (i : Fin 3) (s : ℕ) : Finset Point :=
+def slice (n : ℕ) (i : Fin 3) (s : ℕ) : Finset GridPoint :=
   (triangle n).filter fun p => p i = s
 
 /-- Per-point mass on a nonempty slice. -/
-def uniform (n s : ℕ) : ℝ := ((n - s + 1 : ℕ) : ℝ)⁻¹
+def uniformWeight (n s : ℕ) : ℝ := ((n - s + 1 : ℕ) : ℝ)⁻¹
 
 /-- Conditional mass on the end with the largest values of coordinate `j ≠ i`. -/
-def endWeight (n : ℕ) (i j : Fin 3) (p : Point) : ℝ :=
+def endWeight (n : ℕ) (i j : Fin 3) (p : GridPoint) : ℝ :=
   if n ≤ 2 * p i + p j then ((min (p i) (n - p i) + 1 : ℕ) : ℝ)⁻¹ else 0
 
 /-- Marginal distribution of the first point on `triangle n`. -/
-def firstWeight (n : ℕ) (p : Point) : ℝ :=
-  (∑ i : Fin 3, uniform n (p i)) / (3 * ((n : ℝ) + 1))
+def firstWeight (n : ℕ) (p : GridPoint) : ℝ :=
+  (∑ i : Fin 3, uniformWeight n (p i)) / (3 * ((n : ℝ) + 1))
 
 /-- Conditional distribution of the second point on `slice n i s`. -/
-def retryWeight (n : ℕ) (i : Fin 3) (p : Point) : ℝ :=
-  uniform n (p i) / 2 + (∑ j ∈ univ.erase i, endWeight n i j p) / 4
+def retryWeight (n : ℕ) (i : Fin 3) (p : GridPoint) : ℝ :=
+  uniformWeight n (p i) / 2 + (∑ j ∈ univ.erase i, endWeight n i j p) / 4
 
 /-- Probability of success on the first trial. -/
-def mean (n : ℕ) (f : Point → ℝ) : ℝ :=
+def firstMean (n : ℕ) (f : GridPoint → ℝ) : ℝ :=
   ∑ p ∈ triangle n, firstWeight n p * f p
 
 /-- Success probability on a uniform draw from one slice. -/
-def sliceMean (n : ℕ) (f : Point → ℝ) (i : Fin 3) (s : ℕ) : ℝ :=
+def sliceMean (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) (s : ℕ) : ℝ :=
   𝔼 p ∈ slice n i s, f p
 
 /-- Success probability on the retry, conditional on the chosen slice. -/
-def retryMean (n : ℕ) (f : Point → ℝ) (i : Fin 3) (s : ℕ) : ℝ :=
+def retryMean (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) (s : ℕ) : ℝ :=
   ∑ p ∈ slice n i s, retryWeight n i p * f p
 
 /-- Probability of at least one success in two conditionally independent trials. -/
-def success (n : ℕ) (f : Point → ℝ) : ℝ :=
+def twoTrialSuccess (n : ℕ) (f : GridPoint → ℝ) : ℝ :=
   (∑ i : Fin 3, ∑ s ∈ range (n + 1),
     (sliceMean n f i s + (1 - sliceMean n f i s) * retryMean n f i s)) /
       (3 * ((n : ℝ) + 1))
 
-variable {n s : ℕ} {i j : Fin 3} {p : Point} {f : Point → ℝ}
+variable {n s : ℕ} {i j : Fin 3} {p : GridPoint} {f : GridPoint → ℝ}
 
 private theorem coord_le (h : p 0 + p 1 + p 2 = n) (i : Fin 3) : p i ≤ n := by
   fin_cases i <;> simp <;> omega
 
-theorem mem_triangle : p ∈ triangle n ↔ p 0 + p 1 + p 2 = n := by
-  simp only [triangle, mem_filter, Fintype.mem_piFinset, mem_range]
-  exact ⟨And.right, fun h => ⟨fun i => Nat.lt_succ_of_le (coord_le h i), h⟩⟩
+private theorem mem_triangle : p ∈ triangle n ↔ p 0 + p 1 + p 2 = n := by
+  rw [triangle, Finset.Nat.mem_antidiagonalTuple, Fin.sum_univ_three]
 
-theorem mem_slice : p ∈ slice n i s ↔ p ∈ triangle n ∧ p i = s := mem_filter
+private theorem mem_slice : p ∈ slice n i s ↔ p ∈ triangle n ∧ p i = s := mem_filter
 
 private theorem two_le (hp : p ∈ triangle n) (h : i ≠ j) : p i + p j ≤ n := by
   rw [mem_triangle] at hp
   fin_cases i <;> fin_cases j <;> simp at h ⊢ <;> omega
 
-private def pointAt (n : ℕ) (i j : Fin 3) (s b : ℕ) : Point :=
+private def pointAt (n : ℕ) (i j : Fin 3) (s b : ℕ) : GridPoint :=
   fun k => if k = i then s else if k = j then b else n - s - b
 
 private theorem first_coord (n : ℕ) (i j : Fin 3) (s b : ℕ) :
@@ -138,28 +136,29 @@ theorem slice_nonempty (i : Fin 3) (hs : s ≤ n) : (slice n i s).Nonempty :=
 theorem triangle_nonempty (n : ℕ) : (triangle n).Nonempty :=
   (slice_nonempty 0 (Nat.zero_le n)).mono (filter_subset _ _)
 
-theorem sum_slices (n : ℕ) (i : Fin 3) (f : Point → ℝ) :
+private theorem sum_slices (n : ℕ) (i : Fin 3) (f : GridPoint → ℝ) :
     (∑ s ∈ range (n + 1), ∑ p ∈ slice n i s, f p) = ∑ p ∈ triangle n, f p :=
-  sum_fiberwise_of_maps_to (s := triangle n) (t := range (n + 1)) (g := fun p : Point => p i)
+  sum_fiberwise_of_maps_to (s := triangle n) (t := range (n + 1)) (g := fun p : GridPoint => p i)
     (fun _ hp => mem_range.mpr (Nat.lt_succ_of_le (coord_le (mem_triangle.mp hp) i))) f
 
-theorem uniform_pos (n s : ℕ) : 0 < uniform n s := by unfold uniform; positivity
+private theorem uniformWeight_pos (n s : ℕ) : 0 < uniformWeight n s := by unfold uniformWeight; positivity
 
-theorem endWeight_nonneg (n : ℕ) (i j : Fin 3) (p : Point) : 0 ≤ endWeight n i j p := by
+private theorem endWeight_nonneg (n : ℕ) (i j : Fin 3) (p : GridPoint) : 0 ≤ endWeight n i j p := by
   unfold endWeight
   split <;> positivity
 
-theorem firstWeight_pos (n : ℕ) (p : Point) : 0 < firstWeight n p :=
-  div_pos (sum_pos (fun _ _ => uniform_pos _ _) univ_nonempty) (by positivity)
+theorem firstWeight_pos (n : ℕ) (p : GridPoint) : 0 < firstWeight n p :=
+  div_pos (sum_pos (fun _ _ => uniformWeight_pos _ _) univ_nonempty) (by positivity)
 
-theorem retryWeight_pos (n : ℕ) (i : Fin 3) (p : Point) : 0 < retryWeight n i p := by
-  exact add_pos_of_pos_of_nonneg (half_pos (uniform_pos _ _))
+theorem retryWeight_pos (n : ℕ) (i : Fin 3) (p : GridPoint) : 0 < retryWeight n i p := by
+  exact add_pos_of_pos_of_nonneg (half_pos (uniformWeight_pos _ _))
     (div_nonneg (sum_nonneg fun _ _ => endWeight_nonneg _ _ _ _) (by norm_num))
 
+/-- Choosing uniformly near one end gives total mass one on each valid slice. -/
 theorem sum_endWeight (h : i ≠ j) (hs : s ≤ n) :
     ∑ p ∈ slice n i s, endWeight n i j p = 1 := by
   let w := ((min s (n - s) + 1 : ℕ) : ℝ)
-  have he (p : Point) (hp : p ∈ slice n i s) :
+  have he (p : GridPoint) (hp : p ∈ slice n i s) :
       endWeight n i j p = if n - 2 * s ≤ p j then w⁻¹ else 0 := by
     simp only [endWeight, (mem_slice.mp hp).2, w,
       show n - 2 * s ≤ p j ↔ n ≤ 2 * s + p j by omega]
@@ -167,11 +166,12 @@ theorem sum_endWeight (h : i ≠ j) (hs : s ≤ n) :
   rw [show n - s + 1 - (n - 2 * s) = min s (n - s) + 1 by omega]
   exact mul_inv_cancel₀ (by unfold w; positivity : w ≠ 0)
 
-theorem sliceMean_eq (f : Point → ℝ) (i : Fin 3) (hs : s ≤ n) :
-    sliceMean n f i s = ∑ p ∈ slice n i s, uniform n (p i) * f p := by
+theorem sliceMean_eq (f : GridPoint → ℝ) (i : Fin 3) (hs : s ≤ n) :
+    sliceMean n f i s = ∑ p ∈ slice n i s, uniformWeight n (p i) * f p := by
   rw [sliceMean, expect_eq_sum_div_card, card_slice i hs, div_eq_inv_mul, mul_sum]
   exact sum_congr rfl (fun p hp => by rw [(mem_slice.mp hp).2]; rfl)
 
+/-- The retry distribution has unit mass conditional on the chosen slice. -/
 theorem sum_retryWeight (i : Fin 3) (hs : s ≤ n) :
     ∑ p ∈ slice n i s, retryWeight n i p = 1 := by
   have hu := sliceMean_eq (fun _ => 1) i hs
@@ -182,30 +182,31 @@ theorem sum_retryWeight (i : Fin 3) (hs : s ≤ n) :
   rw [sum_const, nsmul_eq_mul, card_erase_of_mem (mem_univ _)]
   norm_num
 
-private def total (n : ℕ) (f : Point → ℝ) (i : Fin 3) :=
+private def total (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) :=
   ∑ s ∈ range (n + 1), sliceMean n f i s
 
-private theorem total_eq (n : ℕ) (f : Point → ℝ) (i : Fin 3) :
-    total n f i = ∑ p ∈ triangle n, uniform n (p i) * f p := by
+private theorem total_eq (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) :
+    total n f i = ∑ p ∈ triangle n, uniformWeight n (p i) * f p := by
   rw [total, ← sum_slices n i]
   exact sum_congr rfl fun _ hs => sliceMean_eq f i (Nat.le_of_lt_succ (mem_range.mp hs))
 
-theorem mean_eq (n : ℕ) (f : Point → ℝ) :
-    mean n f = (∑ i : Fin 3, ∑ s ∈ range (n + 1), sliceMean n f i s) /
+theorem firstMean_eq (n : ℕ) (f : GridPoint → ℝ) :
+    firstMean n f = (∑ i : Fin 3, ∑ s ∈ range (n + 1), sliceMean n f i s) /
       (3 * ((n : ℝ) + 1)) := by
   change _ = (∑ i : Fin 3, total n f i) / _
   simp_rw [total_eq]
-  rw [sum_comm, mean, sum_div]
+  rw [sum_comm, firstMean, sum_div]
   exact sum_congr rfl fun p _ => by rw [firstWeight, div_mul_eq_mul_div, sum_mul]
 
+/-- The first draw has unit total mass over the whole grid. -/
 theorem sum_firstWeight (n : ℕ) : ∑ p ∈ triangle n, firstWeight n p = 1 := by
   have hu (i : Fin 3) : total n (fun _ => 1) i = (n : ℝ) + 1 := by
     unfold total sliceMean
     rw [sum_congr (s₁ := range (n + 1)) rfl (g := fun _ => (1 : ℝ)) (fun s hs =>
       expect_const (slice_nonempty i (Nat.le_of_lt_succ (mem_range.mp hs))) 1)]
     simp
-  have he := mean_eq n (fun _ => 1)
-  simp only [mean, mul_one] at he
+  have he := firstMean_eq n (fun _ => 1)
+  simp only [firstMean, mul_one] at he
   change _ = (∑ i : Fin 3, total n (fun _ => 1) i) / _ at he
   simp only [hu, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at he
   push_cast at he
@@ -223,43 +224,43 @@ theorem retryMean_mem (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1)
   exact (sum_le_sum fun p hp => mul_le_of_le_one_right (retryWeight_pos n i p).le
     (hf p (mem_slice.mp hp).1).2).trans_eq (sum_retryWeight i hs)
 
-theorem mean_mem (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
-    mean n f ∈ Set.Icc (0 : ℝ) 1 := by
+theorem firstMean_mem (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
+    firstMean n f ∈ Set.Icc (0 : ℝ) 1 := by
   refine ⟨sum_nonneg (fun p hp => mul_nonneg (firstWeight_pos _ _).le (hf p hp).1), ?_⟩
   exact (sum_le_sum fun p hp => mul_le_of_le_one_right (firstWeight_pos n p).le
     (hf p hp).2).trans_eq (sum_firstWeight n)
 
-theorem sliceMean_compl (f : Point → ℝ) (i : Fin 3) (hs : s ≤ n) :
+private theorem sliceMean_compl (f : GridPoint → ℝ) (i : Fin 3) (hs : s ≤ n) :
     sliceMean n (fun p => 1 - f p) i s = 1 - sliceMean n f i s := by
   rw [sliceMean, expect_sub_distrib, expect_const (slice_nonempty i hs)]
   rfl
 
-theorem mean_compl (n : ℕ) (f : Point → ℝ) :
-    mean n (fun p => 1 - f p) = 1 - mean n f := by
-  simp only [mean, mul_sub, mul_one, sum_sub_distrib, sum_firstWeight]
+theorem firstMean_compl (n : ℕ) (f : GridPoint → ℝ) :
+    firstMean n (fun p => 1 - f p) = 1 - firstMean n f := by
+  simp only [firstMean, mul_sub, mul_one, sum_sub_distrib, sum_firstWeight]
 
 /-- Success when the direction is fixed and the slice is still random. -/
-def directional (n : ℕ) (f : Point → ℝ) (i : Fin 3) : ℝ :=
+def directional (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) : ℝ :=
   𝔼 s ∈ range (n + 1),
     (sliceMean n f i s + (1 - sliceMean n f i s) * retryMean n f i s)
 
-theorem success_eq (n : ℕ) (f : Point → ℝ) :
-    success n f = 𝔼 i : Fin 3, directional n f i := by
-  simp only [success, directional, expect_eq_sum_div_card, card_range, card_univ,
+theorem twoTrialSuccess_eq (n : ℕ) (f : GridPoint → ℝ) :
+    twoTrialSuccess n f = 𝔼 i : Fin 3, directional n f i := by
+  simp only [twoTrialSuccess, directional, expect_eq_sum_div_card, card_range, card_univ,
     Fintype.card_fin, ← sum_div]
   push_cast
   rw [div_div, mul_comm (3 : ℝ)]
 
 /-- Expand the trials as a pair of draws with replacement. The first point
 is uniform on its slice. The second has conditional law `retryWeight`. -/
-theorem directional_eq (n : ℕ) (f : Point → ℝ) (i : Fin 3) :
+theorem directional_eq (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) :
     directional n f i = 𝔼 s ∈ range (n + 1), 𝔼 p ∈ slice n i s,
       ∑ q ∈ slice n i s, retryWeight n i q * (f p + (1 - f p) * f q) := by
   unfold directional
   apply expect_congr rfl
   intro s hs
   have h := Nat.le_of_lt_succ (mem_range.mp hs)
-  have he (p : Point) :
+  have he (p : GridPoint) :
       (∑ q ∈ slice n i s, retryWeight n i q * (f p + (1 - f p) * f q)) =
         f p + (1 - f p) * retryMean n f i s := by
     simp only [mul_add, sum_add_distrib, ← sum_mul, sum_retryWeight i h, one_mul]
@@ -269,8 +270,8 @@ theorem directional_eq (n : ℕ) (f : Point → ℝ) (i : Fin 3) :
   rw [expect_add_distrib, ← expect_mul, expect_sub_distrib, expect_const (slice_nonempty i h)]
   rfl
 
-theorem success_mem (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
-    success n f ∈ Set.Icc (0 : ℝ) 1 := by
+theorem twoTrialSuccess_mem (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
+    twoTrialSuccess n f ∈ Set.Icc (0 : ℝ) 1 := by
   have he (i : Fin 3) (s : ℕ) (hs : s ∈ range (n + 1)) :
       sliceMean n f i s + (1 - sliceMean n f i s) * retryMean n f i s ∈
         Set.Icc (0 : ℝ) 1 := by
@@ -279,7 +280,7 @@ theorem success_mem (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
     obtain ⟨hx, hy⟩ := retryMean_mem hf i h
     exact ⟨add_nonneg ha (mul_nonneg (sub_nonneg.mpr hb) hx),
       by linarith [mul_nonneg (sub_nonneg.mpr hb) (sub_nonneg.mpr hy)]⟩
-  rw [success_eq]
+  rw [twoTrialSuccess_eq]
   exact ⟨expect_nonneg (fun i _ => expect_nonneg (fun s hs => (he i s hs).1)),
     expect_le univ_nonempty (fun i _ => expect_le (nonempty_range_iff.mpr (Nat.succ_ne_zero _))
       (fun s hs => (he i s hs).2))⟩
@@ -288,10 +289,10 @@ theorem success_mem (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
 
 private def low (n : ℕ) := (range (n + 1)).filter (fun s => 2 * s ≤ n)
 
-private def base (n : ℕ) (f : Point → ℝ) (i : Fin 3) :=
+private def base (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) :=
   ∑ s ∈ low n, sliceMean n f i s
 
-private def gain (n : ℕ) (f : Point → ℝ) (i : Fin 3) :=
+private def gain (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) :=
   ∑ s ∈ range (n + 1), (1 - sliceMean n f i s) * retryMean n f i s
 
 private theorem compl_mem (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
@@ -319,7 +320,7 @@ private theorem uniform_part (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : �
   rw [retryWeight]
   linarith [sum_nonneg (s := univ.erase i) fun j _ => endWeight_nonneg n i j p]
 
-private theorem along_slice (n : ℕ) (f g : Point → ℝ) (i : Fin 3) :
+private theorem along_slice (n : ℕ) (f g : GridPoint → ℝ) (i : Fin 3) :
     (∑ p ∈ triangle n, sliceMean n f i (p i) * g p) =
       ∑ s ∈ range (n + 1), ((slice n i s).card : ℝ) *
         (sliceMean n f i s * sliceMean n g i s) := by
@@ -347,7 +348,7 @@ private theorem error_sum (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 
     (mul_le_mul_of_nonneg_right (uniform_part hf i h) (sub_nonneg.mpr h₁.2))
     (by positivity : 0 ≤ (n : ℝ) + 1)]
 
-private theorem square_sum (h : i ≠ j) {g : Point → ℝ} (hg : ∀ p ∈ triangle n, 0 ≤ g p) :
+private theorem square_sum (h : i ≠ j) {g : GridPoint → ℝ} (hg : ∀ p ∈ triangle n, 0 ≤ g p) :
     (∑ s ∈ low n, ∑ b ∈ low n, g (pointAt n i j s b)) ≤ ∑ p ∈ triangle n, g p := by
   let F (x : ℕ × ℕ) := pointAt n i j x.1 x.2
   have hinj : Function.Injective F := by
@@ -367,12 +368,12 @@ private theorem square_sum (h : i ≠ j) {g : Point → ℝ} (hg : ∀ p ∈ tri
 private theorem base_product (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1)
     (h : i ≠ j) : base n f i * base n (fun p => 1 - f p) j ≤
       2 * ((n : ℝ) + 1) * (gain n f i + gain n f j) := by
-  let g (p : Point) := 1 - f p
-  let u (p : Point) := sliceMean n f i (p i)
-  let v (p : Point) := sliceMean n g j (p j)
-  have hu (p : Point) (hp : p ∈ triangle n) : u p ∈ Set.Icc (0 : ℝ) 1 :=
+  let g (p : GridPoint) := 1 - f p
+  let u (p : GridPoint) := sliceMean n f i (p i)
+  let v (p : GridPoint) := sliceMean n g j (p j)
+  have hu (p : GridPoint) (hp : p ∈ triangle n) : u p ∈ Set.Icc (0 : ℝ) 1 :=
     sliceMean_mem hf i (coord_le (mem_triangle.mp hp) i)
-  have hv (p : Point) (hp : p ∈ triangle n) : v p ∈ Set.Icc (0 : ℝ) 1 :=
+  have hv (p : GridPoint) (hp : p ∈ triangle n) : v p ∈ Set.Icc (0 : ℝ) 1 :=
     sliceMean_mem (compl_mem hf) j (coord_le (mem_triangle.mp hp) j)
   have hm : (∑ p ∈ triangle n, v p * f p) = ∑ p ∈ triangle n, sliceMean n f j (p j) * g p := by
     unfold v
@@ -395,10 +396,10 @@ private theorem base_product (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : �
 
 /-! ### Controlling large coordinates by the two other directions -/
 
-private def restrictLow (n : ℕ) (i : Fin 3) (g : Point → ℝ) (p : Point) :=
+private def restrictLow (n : ℕ) (i : Fin 3) (g : GridPoint → ℝ) (p : GridPoint) :=
   if 2 * p i ≤ n then g p else 0
 
-private theorem sum_low (n : ℕ) (i : Fin 3) (g : Point → ℝ) :
+private theorem sum_low (n : ℕ) (i : Fin 3) (g : GridPoint → ℝ) :
     (∑ p ∈ triangle n, restrictLow n i g p) =
       ∑ s ∈ low n, ∑ p ∈ slice n i s, g p := by
   rw [← sum_slices n i, low, sum_filter]
@@ -407,13 +408,13 @@ private theorem sum_low (n : ℕ) (i : Fin 3) (g : Point → ℝ) :
   rw [ite_sum_zero]
   exact sum_congr rfl fun p hp => by rw [restrictLow, (mem_slice.mp hp).2]
 
-private def lowUniform (n : ℕ) (f : Point → ℝ) (i : Fin 3) :=
-  restrictLow n i (fun p => uniform n (p i) * f p)
+private def lowUniform (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) :=
+  restrictLow n i (fun p => uniformWeight n (p i) * f p)
 
-private def lowEnd (n : ℕ) (f : Point → ℝ) (i j : Fin 3) :=
+private def lowEnd (n : ℕ) (f : GridPoint → ℝ) (i j : Fin 3) :=
   restrictLow n i (fun p => endWeight n i j p * f p)
 
-private theorem lowUniform_sum (n : ℕ) (f : Point → ℝ) (i : Fin 3) :
+private theorem lowUniform_sum (n : ℕ) (f : GridPoint → ℝ) (i : Fin 3) :
     (∑ p ∈ triangle n, lowUniform n f i p) = base n f i := by
   rw [lowUniform, sum_low, base]
   exact sum_congr rfl fun s hs =>
@@ -434,7 +435,7 @@ private theorem lowEnd_sum (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ)
       apply mul_le_mul_of_nonneg_right _ (hf p (mem_slice.mp hp).1).1
       rw [retryWeight]
       have hj : j ∈ univ.erase i := mem_erase.mpr ⟨h.symm, mem_univ _⟩
-      linarith [uniform_pos n (p i), single_le_sum (f := fun k => endWeight n i k p)
+      linarith [uniformWeight_pos n (p i), single_le_sum (f := fun k => endWeight n i k p)
         (fun _ _ => endWeight_nonneg _ _ _ _) hj]
     obtain ⟨hx, hy⟩ := sliceMean_mem hf i hs
     linarith only [mul_nonneg hx (sub_nonneg.mpr he),
@@ -451,10 +452,10 @@ private theorem lowEnd_sum (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ)
 
 private theorem end_covers (hf : 0 ≤ f p) (hp : p ∈ triangle n)
     (h : i ≠ j) (hb : 2 * p i ≤ n) (hc : n ≤ 2 * p i + p j) :
-    uniform n (p j) * f p ≤ lowEnd n f i j p := by
+    uniformWeight n (p j) * f p ≤ lowEnd n f i j p := by
   rw [lowEnd, restrictLow, ite_eq_left hb, endWeight, ite_eq_left hc]
   apply mul_le_mul_of_nonneg_right _ hf
-  rw [uniform, ← one_div, ← one_div]
+  rw [uniformWeight, ← one_div, ← one_div]
   apply one_div_le_one_div_of_le (by positivity)
   exact Nat.cast_le.mpr (by have := two_le hp h; omega)
 
@@ -497,10 +498,10 @@ private theorem either_low (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ)
   have hn (k : Fin 3) : 0 ≤ lowUniform n f k p := by
     unfold lowUniform restrictLow
     split
-    · exact mul_nonneg (uniform_pos _ _).le (hf p hp).1
+    · exact mul_nonneg (uniformWeight_pos _ _).le (hf p hp).1
     · exact le_rfl
   have hb (k : Fin 3) (hk : 2 * p k ≤ n) : f p ≤ ((n : ℝ) + 1) * lowUniform n f k p := by
-    rw [lowUniform, restrictLow, ite_eq_left hk, ← mul_assoc, uniform, ← div_eq_mul_inv]
+    rw [lowUniform, restrictLow, ite_eq_left hk, ← mul_assoc, uniformWeight, ← div_eq_mul_inv]
     apply le_mul_of_one_le_left (hf p hp).1
     rw [one_le_div (by positivity)]
     exact_mod_cast Nat.succ_le_succ (Nat.sub_le n (p k))
@@ -510,7 +511,7 @@ private theorem either_low (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ)
   · have hj : 2 * p j ≤ n := by have := two_le hp h; omega
     exact (hb j hj).trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (hn i)) (by positivity))
 
-/-! ### Area and success bounds -/
+/-! ### Area and two-trial success bounds -/
 
 private theorem area_le (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
     (∑ p ∈ triangle n, f p) ≤ ((n : ℝ) + 1)^2 := by
@@ -566,18 +567,18 @@ private theorem total_sq (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1
 /-- The square of the first-trial probability is bounded by twice the
 unnormalized mass divided by the area of the enclosing lattice square. -/
 theorem mean_sq_le (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
-    ((n : ℝ) + 1)^2 * mean n f ^ 2 ≤ 2 * ∑ p ∈ triangle n, f p := by
+    ((n : ℝ) + 1)^2 * firstMean n f ^ 2 ≤ 2 * ∑ p ∈ triangle n, f p := by
   obtain ⟨i, _, hi⟩ := exists_max_image (univ : Finset (Fin 3)) (total n f) univ_nonempty
-  have h : ((n : ℝ) + 1) * mean n f ≤ total n f i := by
+  have h : ((n : ℝ) + 1) * firstMean n f ≤ total n f i := by
     have he : (∑ j : Fin 3, total n f j) ≤ 3 * total n f i := by
       rw [Fin.sum_univ_three]
       linarith [hi 0 (mem_univ _), hi 1 (mem_univ _), hi 2 (mem_univ _)]
-    rw [mean_eq]
+    rw [firstMean_eq]
     change ((n : ℝ) + 1) * ((∑ j : Fin 3, total n f j) / _) ≤ _
     rw [← mul_div_assoc, div_le_iff₀ (by positivity)]
     linarith only [mul_le_mul_of_nonneg_left he (by positivity : 0 ≤ (n : ℝ) + 1)]
   rw [← mul_pow]
-  exact (pow_le_pow_left₀ (mul_nonneg (by positivity) (mean_mem hf).1) h 2).trans
+  exact (pow_le_pow_left₀ (mul_nonneg (by positivity) (firstMean_mem hf).1) h 2).trans
     (total_sq hf i)
 
 -- Compare the low mass of each direction with failures in the other two.
@@ -617,27 +618,27 @@ private theorem total_area (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ)
 
 /-- A gain independent of the side length from one retry on the same slice. -/
 theorem success_ge (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
-    mean n f + mean n f * (1 - mean n f)^2 / 64 ≤ success n f := by
+    firstMean n f + firstMean n f * (1 - firstMean n f)^2 / 64 ≤ twoTrialSuccess n f := by
   let N := (n : ℝ) + 1
   let T := ∑ i : Fin 3, total n f i
   let G := ∑ i : Fin 3, gain n f i
   have hN : 0 < N := by unfold N; positivity
-  have hT : T = 3 * N * mean n f := by
-    rw [mean_eq]
+  have hT : T = 3 * N * firstMean n f := by
+    rw [firstMean_eq]
     exact (mul_div_cancel₀ T (by positivity : 3 * N ≠ 0)).symm
-  have ht : 0 ≤ T := hT.ge.trans' (mul_nonneg (by positivity) (mean_mem hf).1)
-  have hs : success n f = mean n f + G / (3 * N) := by
-    simp only [success, sum_add_distrib]
+  have ht : 0 ≤ T := hT.ge.trans' (mul_nonneg (by positivity) (firstMean_mem hf).1)
+  have hs : twoTrialSuccess n f = firstMean n f + G / (3 * N) := by
+    simp only [twoTrialSuccess, sum_add_distrib]
     change (T + G) / (3 * N) = _
     rw [add_div, hT, mul_div_cancel_left₀ _ (by positivity : 3 * N ≠ 0)]
   have h := mean_sq_le (compl_mem hf)
-  rw [mean_compl] at h
+  rw [firstMean_compl] at h
   rw [hs]
   refine add_le_add le_rfl ?_
   rw [div_le_div_iff₀ (by norm_num) (by positivity)]
   apply le_of_mul_le_mul_left _ (pow_pos hN 2)
   calc
-    _ = T * (N^2 * (1 - mean n f)^2) := by rw [hT]; ring
+    _ = T * (N^2 * (1 - firstMean n f)^2) := by rw [hT]; ring
     _ ≤ T * (2 * ∑ p ∈ triangle n, (1 - f p)) := mul_le_mul_of_nonneg_left h ht
     _ ≤ N^2 * (G * 64) := by
       have he : T * (∑ p ∈ triangle n, (1 - f p)) ≤ 32 * N^2 * G := total_area hf
@@ -645,24 +646,24 @@ theorem success_ge (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
 
 /-- One direction achieves at least the guaranteed gain. -/
 theorem exists_direction (hf : ∀ p ∈ triangle n, f p ∈ Set.Icc (0 : ℝ) 1) :
-    ∃ i, mean n f + mean n f * (1 - mean n f)^2 / 64 ≤ directional n f i := by
+    ∃ i, firstMean n f + firstMean n f * (1 - firstMean n f)^2 / 64 ≤ directional n f i := by
   obtain ⟨i, _, hi⟩ := exists_max_image univ (directional n f) univ_nonempty
   refine ⟨i, (success_ge hf).trans ?_⟩
-  rw [success_eq]
+  rw [twoTrialSuccess_eq]
   exact expect_le univ_nonempty hi
 
 /-- First-trial hitting probability of an arbitrary finite target. -/
-theorem mean_indicator (n : ℕ) (A : Finset Point) :
-    mean n (fun p => if p ∈ A then 1 else 0) =
+theorem firstMean_indicator (n : ℕ) (A : Finset GridPoint) :
+    firstMean n (fun p => if p ∈ A then 1 else 0) =
       ∑ p ∈ triangle n ∩ A, firstWeight n p := by
-  simp only [mean, mul_ite, mul_one, mul_zero, ← sum_filter, filter_mem_eq_inter]
+  simp only [firstMean, mul_ite, mul_one, mul_zero, ← sum_filter, filter_mem_eq_inter]
 
 /-- Two-trial hitting bound in terms of the first-trial mass of a target. -/
-theorem success_ge_indicator (n : ℕ) (A : Finset Point) :
+theorem success_ge_indicator (n : ℕ) (A : Finset GridPoint) :
     let d := ∑ p ∈ triangle n ∩ A, firstWeight n p
-    d + d * (1 - d)^2 / 64 ≤ success n (fun p => if p ∈ A then 1 else 0) := by
+    d + d * (1 - d)^2 / 64 ≤ twoTrialSuccess n (fun p => if p ∈ A then 1 else 0) := by
   dsimp only
-  rw [← mean_indicator]
+  rw [← firstMean_indicator]
   exact success_ge fun _ _ => by split <;> simp
 
 end

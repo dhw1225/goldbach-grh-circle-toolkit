@@ -13,17 +13,17 @@ open scoped Classical BigOperators
 
 /-- A target with at least half the first-trial mass must contain many points.
 In one fixed direction, the two trials hit it with probability at least 257/512. -/
-theorem largeTargetDemo (n : ℕ) (A : Finset Point)
+theorem largeTargetDemo (n : ℕ) (A : Finset GridPoint)
     (h : 1 / 2 ≤ ∑ p ∈ triangle n ∩ A, firstWeight n p) :
     ((n : ℝ) + 1)^2 ≤ 8 * ((triangle n ∩ A).card : ℝ) ∧
       ∃ i, 257 / 512 ≤ directional n (fun p => if p ∈ A then 1 else 0) i := by
-  let f (p : Point) : ℝ := if p ∈ A then 1 else 0
-  have hf (p : Point) (_ : p ∈ triangle n) : f p ∈ Set.Icc (0 : ℝ) 1 := by
+  let f (p : GridPoint) : ℝ := if p ∈ A then 1 else 0
+  have hf (p : GridPoint) (_ : p ∈ triangle n) : f p ∈ Set.Icc (0 : ℝ) 1 := by
     unfold f
     split <;> simp
-  have hm : 1 / 2 ≤ mean n f := by
+  have hm : 1 / 2 ≤ firstMean n f := by
     unfold f
-    rw [mean_indicator]
+    rw [firstMean_indicator]
     exact h
   constructor
   · have he : (∑ p ∈ triangle n, f p) = ((triangle n ∩ A).card : ℝ) := by
@@ -34,6 +34,6 @@ theorem largeTargetDemo (n : ℕ) (A : Finset Point)
       (pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 1 / 2) hm 2) (sq_nonneg ((n : ℝ) + 1))]
   · obtain ⟨i, hi⟩ := exists_direction hf
     refine ⟨i, le_trans ?_ hi⟩
-    linarith only [hm, mul_nonneg (sub_nonneg.mpr hm) (sq_nonneg (mean n f - 3/4))]
+    linarith only [hm, mul_nonneg (sub_nonneg.mpr hm) (sq_nonneg (firstMean n f - 3/4))]
 
 end GoldbachCircleToolkit.TriangularSamplingDemo
