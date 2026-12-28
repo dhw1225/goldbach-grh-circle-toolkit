@@ -2,7 +2,17 @@
 Copyright (c) 2026 dhw1225. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 -/
-import Mathlib
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Data.ZMod.Basic
+import Mathlib.LinearAlgebra.Basis.Defs
+import Mathlib.Order.Interval.Finset.Box
+import Mathlib.RingTheory.Ideal.Operations
+import Mathlib.RingTheory.Ideal.Quotient.Defs
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 # Affine Ideal-Lattice Box CRT without Rational Coprimality
@@ -112,8 +122,8 @@ theorem crtHom_surjective {𝔐 𝔟 : Ideal R} {m : ℕ} (hm : 0 < m)
   rw [hsub]
   exact 𝔟.neg_mem hv𝔟
 
-/-- Exact uniform-fiber averaging for any surjective additive group homomorphism between finite
-    additive groups, shifted by an arbitrary constant `x₀`. -/
+/-- Uniform fibres of a surjective hom between finite additive groups give
+the same average after any shift `x₀` in the target. -/
 theorem sum_surj_addHom {G H : Type*} [AddCommGroup G] [AddCommGroup H]
     [Fintype G] [Fintype H] (φ : G →+ H) (hsurj : Function.Surjective φ)
     (x₀ : H) (Φ : H → ℂ) :

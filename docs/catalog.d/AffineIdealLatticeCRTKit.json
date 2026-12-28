@@ -6,7 +6,17 @@
   "path": "lean/GoldbachCircleToolkit/AffineIdealLatticeCRTKit.lean",
   "import": "GoldbachCircleToolkit.AffineIdealLatticeCRTKit",
   "imports": [
-    "Mathlib"
+    "Mathlib.Analysis.Complex.Basic",
+    "Mathlib.Data.ZMod.Basic",
+    "Mathlib.LinearAlgebra.Basis.Defs",
+    "Mathlib.Order.Interval.Finset.Box",
+    "Mathlib.RingTheory.Ideal.Operations",
+    "Mathlib.RingTheory.Ideal.Quotient.Defs",
+    "Mathlib.Tactic.FieldSimp",
+    "Mathlib.Tactic.Linarith",
+    "Mathlib.Tactic.LinearCombination",
+    "Mathlib.Tactic.Positivity",
+    "Mathlib.Tactic.Ring"
   ],
   "symbols": [
     "GoldbachCircleToolkit.AffineIdealLatticeCRT.crtHom",

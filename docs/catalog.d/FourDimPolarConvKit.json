@@ -2,11 +2,19 @@
   "id": "FourDimPolarConvKit",
   "kind": "lean",
   "stage": "harmonic",
-  "summary": "Pure-Mathlib 4D discrete torus harmonic analysis and polar-log convolution toolkit: exact DFT, Plancherel identity, cyclic convolution diagonalization on (ZMod m0)^4, angular-wrapping-invariant exponential cell volume ratios, J=2 high-frequency jitter decay (<= 1/2 exact on angular axis), Dirichlet kernel bound, and 2nd-moment Cauchy mid-frequency multiplier bound.",
+  "summary": "Pure-Mathlib 4D discrete torus harmonic analysis and polar-log convolution toolkit: exact DFT, Plancherel identity, cyclic convolution diagonalization on (ZMod m0)^4, angular-wrapping-invariant exponential cell volume ratios, J=2 high-frequency jitter decay (<= 1/2 exact on angular axis), and a second-moment Cauchy bound for mid-frequency multipliers.",
   "path": "lean/GoldbachCircleToolkit/FourDimPolarConvKit.lean",
   "import": "GoldbachCircleToolkit.FourDimPolarConvKit",
   "imports": [
-    "Mathlib"
+    "Mathlib.Algebra.Order.BigOperators.Ring.Finset",
+    "Mathlib.Analysis.RCLike.Basic",
+    "Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar",
+    "Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic",
+    "Mathlib.Data.Matrix.Mul",
+    "Mathlib.Tactic.FieldSimp",
+    "Mathlib.Tactic.Linarith",
+    "Mathlib.Tactic.Positivity",
+    "Mathlib.Tactic.Ring"
   ],
   "symbols": [
     "GoldbachCircleToolkit.FourDimPolarConv.Torus",
@@ -16,7 +24,6 @@
     "GoldbachCircleToolkit.FourDimPolarConv.parseval4",
     "GoldbachCircleToolkit.FourDimPolarConv.cellVol_ratio",
     "GoldbachCircleToolkit.FourDimPolarConv.jitter1D_high_freq",
-    "GoldbachCircleToolkit.FourDimPolarConv.dirichlet_kernel_bound",
     "GoldbachCircleToolkit.FourDimPolarConv.mid_freq_multiplier_bound"
   ],
   "references": [
